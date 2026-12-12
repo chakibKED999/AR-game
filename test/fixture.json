@@ -1,0 +1,163 @@
+{
+  "games": [
+    {
+      "id": "constellation",
+      "name": "Chasse aux étoiles",
+      "maxShots": 8,
+      "base": 100,
+      "bonus": 50,
+      "targetCount": 3,
+      "targets": [
+        {
+          "id": "laptop",
+          "name": "PC portable",
+          "hint": "Ouvre l’écran et montre aussi le clavier.",
+          "sprite": 0
+        },
+        {
+          "id": "mouse",
+          "name": "Souris",
+          "hint": "Approche-toi et laisse le contour bien visible.",
+          "sprite": 1
+        },
+        {
+          "id": "keyboard",
+          "name": "Clavier",
+          "hint": "Vise un clavier externe, vu légèrement du dessus.",
+          "sprite": 2
+        },
+        {
+          "id": "cup",
+          "name": "Tasse",
+          "hint": "Tourne l’anse de la tasse vers le côté.",
+          "sprite": 3
+        },
+        {
+          "id": "bottle",
+          "name": "Bouteille",
+          "hint": "Cadre toute la bouteille, du fond au bouchon.",
+          "sprite": 4
+        },
+        {
+          "id": "bowl",
+          "name": "Bol",
+          "hint": "Place-toi un peu au-dessus pour voir le bord du bol.",
+          "sprite": 5
+        },
+        {
+          "id": "book",
+          "name": "Livre",
+          "hint": "Ferme le livre et montre son dos ou une pile de livres.",
+          "sprite": 6
+        },
+        {
+          "id": "chair",
+          "name": "Chaise",
+          "hint": "Recule pour inclure le dossier et les pieds.",
+          "sprite": 7
+        },
+        {
+          "id": "backpack",
+          "name": "Sac à dos",
+          "hint": "Pose le sac debout, face à l’objectif.",
+          "sprite": 8
+        }
+      ]
+    }
+  ],
+  "active": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "gameId": "constellation",
+    "name": "Chasse aux étoiles",
+    "targets": [
+      "cup",
+      "bottle",
+      "bowl"
+    ],
+    "found": [],
+    "attempts": 0,
+    "points": 0,
+    "bonus": 0,
+    "status": "playing",
+    "stars": [],
+    "constellation": ""
+  },
+  "shot": {
+    "round": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "gameId": "constellation",
+      "name": "Chasse aux étoiles",
+      "targets": [
+        "cup",
+        "bottle",
+        "bowl"
+      ],
+      "found": [
+        "cup",
+        "bottle",
+        "bowl"
+      ],
+      "attempts": 1,
+      "points": 400,
+      "bonus": 100,
+      "status": "won",
+      "stars": [
+        {
+          "id": "cup",
+          "x": 0.1696,
+          "y": 0.6769
+        },
+        {
+          "id": "bottle",
+          "x": 0.4776,
+          "y": 0.309
+        },
+        {
+          "id": "bowl",
+          "x": 0.7895,
+          "y": 0.6722
+        }
+      ],
+      "constellation": "Le Sommet"
+    },
+    "detections": [
+      {
+        "id": "cup",
+        "confidence": 0.9506,
+        "box": [
+          0.0269,
+          0.4589,
+          0.3123,
+          0.895
+        ]
+      },
+      {
+        "id": "bowl",
+        "confidence": 0.9247,
+        "box": [
+          0.6192,
+          0.465,
+          0.9598,
+          0.8794
+        ]
+      },
+      {
+        "id": "bottle",
+        "confidence": 0.9121,
+        "box": [
+          0.401,
+          0.0085,
+          0.5542,
+          0.6096
+        ]
+      }
+    ],
+    "hits": [
+      "cup",
+      "bottle",
+      "bowl"
+    ],
+    "awarded": 400,
+    "extra": 100
+  }
+}
