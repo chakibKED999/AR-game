@@ -1,65 +1,93 @@
 {
   "games": [
     {
-      "id": "constellation",
-      "name": "Chasse aux étoiles",
+      "id": "eclipse_boss",
+      "name": "Eclipse: Veyr, the Hollow Bell",
       "maxShots": 8,
       "base": 100,
       "bonus": 50,
       "targetCount": 3,
+      "bossMaxHp": 1000,
+      "timedLimitSec": 180,
+      "stages": [
+        {
+          "stage": 1,
+          "name": "Stage I · Threshold Stalker",
+          "hpThreshold": 100
+        },
+        {
+          "stage": 2,
+          "name": "Stage II · Bell of Cinders",
+          "hpThreshold": 66
+        },
+        {
+          "stage": 3,
+          "name": "Stage III · Eclipse Unchained",
+          "hpThreshold": 33
+        }
+      ],
       "targets": [
         {
           "id": "laptop",
-          "name": "PC portable",
-          "hint": "Ouvre l’écran et montre aussi le clavier.",
+          "name": "Rune Slate",
+          "hint": "Frame an open laptop to attune Arcane Lightning.",
+          "power": "Arcane Surge",
           "sprite": 0
         },
         {
           "id": "mouse",
-          "name": "Souris",
-          "hint": "Approche-toi et laisse le contour bien visible.",
+          "name": "Rune Talisman",
+          "hint": "Capture a computer mouse close up for Crit Focus.",
+          "power": "Eclipse Focus",
           "sprite": 1
         },
         {
           "id": "keyboard",
-          "name": "Clavier",
-          "hint": "Vise un clavier externe, vu légèrement du dessus.",
+          "name": "Sigil Board",
+          "hint": "Aim slightly from above at an external keyboard.",
+          "power": "Arrow Volley",
           "sprite": 2
         },
         {
           "id": "cup",
-          "name": "Tasse",
-          "hint": "Tourne l’anse de la tasse vers le côté.",
+          "name": "Sacred Chalice",
+          "hint": "Turn the mug handle sideways to refill Stamina.",
+          "power": "Mana Renewal",
           "sprite": 3
         },
         {
           "id": "bottle",
-          "name": "Bouteille",
-          "hint": "Cadre toute la bouteille, du fond au bouchon.",
+          "name": "Crimson Flask",
+          "hint": "Frame the full bottle to restore Crimson Health.",
+          "power": "Flask Heal",
           "sprite": 4
         },
         {
           "id": "bowl",
-          "name": "Bol",
-          "hint": "Place-toi un peu au-dessus pour voir le bord du bol.",
+          "name": "Cinder Basin",
+          "hint": "Angle slightly above a bowl to ignite Flame Power.",
+          "power": "Ember Pyromancy",
           "sprite": 5
         },
         {
           "id": "book",
-          "name": "Livre",
-          "hint": "Ferme le livre et montre son dos ou une pile de livres.",
+          "name": "Ancient Tome",
+          "hint": "Show a closed book spine or stack of books.",
+          "power": "Poise Shatter",
           "sprite": 6
         },
         {
           "id": "chair",
-          "name": "Chaise",
-          "hint": "Recule pour inclure le dossier et les pieds.",
+          "name": "Iron Throne Cover",
+          "hint": "Step back to frame a chair's backrest and legs.",
+          "power": "Cover Anchor",
           "sprite": 7
         },
         {
           "id": "backpack",
-          "name": "Sac à dos",
-          "hint": "Pose le sac debout, face à l’objectif.",
+          "name": "Tarnished Pack",
+          "hint": "Place a backpack upright facing the camera.",
+          "power": "Shield Fortify",
           "sprite": 8
         }
       ]
@@ -67,8 +95,13 @@
   ],
   "active": {
     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "gameId": "constellation",
-    "name": "Chasse aux étoiles",
+    "gameId": "eclipse_boss",
+    "name": "Eclipse: Veyr, the Hollow Bell",
+    "mode": "solo",
+    "weapon": "bow",
+    "timed": false,
+    "coopCode": "",
+    "coopPlayers": 1,
     "targets": [
       "cup",
       "bottle",
@@ -79,14 +112,45 @@
     "points": 0,
     "bonus": 0,
     "status": "playing",
+    "bossHp": 1000,
+    "bossMaxHp": 1000,
+    "phase": 1,
+    "impsSlain": 0,
+    "parries": 0,
+    "durationSec": 0,
+    "badgesEarned": [],
     "stars": [],
-    "constellation": ""
+    "room": {
+      "doorway": {
+        "box": [
+          0.34,
+          0.08,
+          0.72,
+          0.9
+        ],
+        "confidence": 0.5
+      },
+      "wallCover": [
+        0.0,
+        0.05,
+        0.34,
+        0.95
+      ],
+      "peekSide": "left",
+      "coverBoxes": []
+    },
+    "constellation": "Stage I · Threshold Stalker"
   },
   "shot": {
     "round": {
       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "gameId": "constellation",
-      "name": "Chasse aux étoiles",
+      "gameId": "eclipse_boss",
+      "name": "Eclipse: Veyr, the Hollow Bell",
+      "mode": "solo",
+      "weapon": "bow",
+      "timed": false,
+      "coopCode": "",
+      "coopPlayers": 1,
       "targets": [
         "cup",
         "bottle",
@@ -100,7 +164,14 @@
       "attempts": 1,
       "points": 400,
       "bonus": 100,
-      "status": "won",
+      "status": "playing",
+      "bossHp": 300,
+      "bossMaxHp": 1000,
+      "phase": 3,
+      "impsSlain": 0,
+      "parries": 0,
+      "durationSec": 0,
+      "badgesEarned": [],
       "stars": [
         {
           "id": "cup",
@@ -118,11 +189,42 @@
           "y": 0.6722
         }
       ],
-      "constellation": "Le Sommet"
+      "room": {
+        "doorway": {
+          "box": [
+            0.625,
+            0.08,
+            0.9047,
+            0.9
+          ],
+          "confidence": 0.5555
+        },
+        "wallCover": [
+          0.0,
+          0.05,
+          0.625,
+          0.95
+        ],
+        "peekSide": "left",
+        "coverBoxes": [
+          {
+            "id": "dining table",
+            "box": [
+              0.0,
+              0.0027,
+              0.9974,
+              1.0
+            ],
+            "confidence": 0.8744
+          }
+        ]
+      },
+      "constellation": "Stage III · Eclipse Unchained"
     },
     "detections": [
       {
         "id": "cup",
+        "category": "catalyst",
         "confidence": 0.9506,
         "box": [
           0.0269,
@@ -133,6 +235,7 @@
       },
       {
         "id": "bowl",
+        "category": "catalyst",
         "confidence": 0.9247,
         "box": [
           0.6192,
@@ -143,12 +246,24 @@
       },
       {
         "id": "bottle",
+        "category": "catalyst",
         "confidence": 0.9121,
         "box": [
           0.401,
           0.0085,
           0.5542,
           0.6096
+        ]
+      },
+      {
+        "id": "dining table",
+        "category": "cover",
+        "confidence": 0.8744,
+        "box": [
+          0.0,
+          0.0027,
+          0.9974,
+          1.0
         ]
       }
     ],
@@ -158,6 +273,37 @@
       "bowl"
     ],
     "awarded": 400,
-    "extra": 100
+    "extra": 100,
+    "aiDamage": 700,
+    "room": {
+      "doorway": {
+        "box": [
+          0.625,
+          0.08,
+          0.9047,
+          0.9
+        ],
+        "confidence": 0.5555
+      },
+      "wallCover": [
+        0.0,
+        0.05,
+        0.625,
+        0.95
+      ],
+      "peekSide": "left",
+      "coverBoxes": [
+        {
+          "id": "dining table",
+          "box": [
+            0.0,
+            0.0027,
+            0.9974,
+            1.0
+          ],
+          "confidence": 0.8744
+        }
+      ]
+    }
   }
 }

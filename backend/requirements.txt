@@ -1,5 +1,6 @@
 fastapi>=0.119,<1
 uvicorn>=0.35,<1
+websockets>=14,<17
 firebase-admin>=7,<8
 numpy>=2.2,<3
 onnxruntime>=1.23,<2

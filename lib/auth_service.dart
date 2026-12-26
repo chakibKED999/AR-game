@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 
@@ -13,22 +16,95 @@ const localHost = String.fromEnvironment(
   defaultValue: '127.0.0.1',
 );
 const isLocal = cloudApi == '';
-const apiUrl = isLocal ? 'http://$localHost:18000' : cloudApi;
 const demoProject = 'demo-luma-sem';
 
-Future<FirebaseApp> _firebaseApp() async {
+class ServerConfig {
+  static String _host = localHost;
+  static String get host => _host;
+  static String get apiUrl => isLocal ? 'http://$_host:18000' : cloudApi;
+  static String wsUrl(String code, String token) {
+    final base = isLocal
+        ? 'ws://$_host:18000'
+        : cloudApi.replaceFirst('https://', 'wss://').replaceFirst('http://', 'ws://');
+    return '$base/v1/coop/ws/$code?token=${Uri.encodeQueryComponent(token)}';
+  }
+
+  static Future<void> loadSavedHost() async {
+    if (!isLocal) return;
+    try {
+      final prefs = SharedPreferencesAsync();
+      final saved = await prefs.getString('wifi_host').timeout(const Duration(milliseconds: 300));
+      if (saved != null && saved.trim().isNotEmpty) {
+        _host = saved.trim();
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> saveHost(String newHost) async {
+    final clean = newHost.trim().isEmpty ? localHost : newHost.trim();
+    _host = clean;
+    try {
+      await SharedPreferencesAsync().setString('wifi_host', clean);
+    } catch (_) {}
+  }
+
+  /// Broadcast UDP discovery ping on local Wi-Fi to automatically find the host PC.
+  static Future<String?> discoverLanHost() async {
+    RawDatagramSocket? sock;
+    try {
+      sock = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      sock.broadcastEnabled = true;
+      final completer = Completer<String?>();
+      final sub = sock.listen((event) {
+        if (event != RawSocketEvent.read) return;
+        final dg = sock!.receive();
+        if (dg == null) return;
+        try {
+          final json = jsonDecode(utf8.decode(dg.data));
+          if (json is Map && json['app'] == 'Elden Ring Mobile') {
+            if (!completer.isCompleted) completer.complete(dg.address.address);
+          }
+        } catch (_) {}
+      });
+      sock.send(
+        utf8.encode('ELDEN_RING_MOBILE_DISCOVER'),
+        InternetAddress('255.255.255.255'),
+        18001,
+      );
+      final found = await completer.future.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      );
+      await sub.cancel();
+      return found;
+    } catch (_) {
+      return null;
+    } finally {
+      sock?.close();
+    }
+  }
+}
+
+String get apiUrl => ServerConfig.apiUrl;
+
+Future<FirebaseApp> _firebaseApp(String targetHost) async {
   if (!isLocal) return Firebase.initializeApp();
+  if (targetHost != '127.0.0.1') {
+    final wifiAppName = 'wifi-${targetHost.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}';
+    try {
+      return Firebase.app(wifiAppName);
+    } on FirebaseException {
+      return Firebase.initializeApp(name: wifiAppName, demoProjectId: demoProject);
+    }
+  }
   try {
-    // Sans google-services.json, Firestore a aussi besoin de Firebase.app()
-    // au premier accès, même quand on utilise instanceFor(app: ...).
+    // Without google-services.json, Firestore also needs Firebase.app() ready at first access.
     return await Firebase.initializeApp(
       name: defaultFirebaseAppName,
       demoProjectId: demoProject,
     );
   } on FirebaseException catch (error) {
     if (error.code != 'duplicate-app') rethrow;
-    // Android a déjà chargé une configuration cloud. Garder ses données
-    // et sa session séparées des deux émulateurs de démonstration.
     return Firebase.initializeApp(demoProjectId: demoProject);
   }
 }
@@ -38,18 +114,24 @@ class AuthService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
 
-  static Future<AuthService> initialize() async {
+  static Future<AuthService> initialize({String? hostOverride}) async {
     if ((isLocal && !kDebugMode) ||
         (!isLocal && Uri.tryParse(cloudApi)?.scheme != 'https')) {
-      throw StateError('Configure une URL HTTPS pour le serveur.');
+      throw StateError('Configure an HTTPS URL for the backend server.');
     }
-    final app = await _firebaseApp();
+    if (hostOverride == null) {
+      await ServerConfig.loadSavedHost();
+    } else {
+      await ServerConfig.saveHost(hostOverride);
+    }
+    final targetHost = ServerConfig.host;
+    final app = await _firebaseApp(targetHost);
     final auth = FirebaseAuth.instanceFor(app: app);
     final db = FirebaseFirestore.instanceFor(app: app);
     if (isLocal) {
-      await auth.useAuthEmulator(localHost, 19099, automaticHostMapping: false);
+      await auth.useAuthEmulator(targetHost, 19099, automaticHostMapping: false);
       db.settings = const Settings(persistenceEnabled: false);
-      db.useFirestoreEmulator(localHost, 18080, automaticHostMapping: false);
+      db.useFirestoreEmulator(targetHost, 18080, automaticHostMapping: false);
     }
     return AuthService(auth, db);
   }
@@ -103,6 +185,7 @@ class AuthService {
                 data['lastName'],
                 data['email'],
                 unlocked: List<String>.from(data['unlocked'] ?? const []),
+                stats: PlayerStats.fromJson(data['stats'] as Json?),
               );
       });
 
@@ -139,25 +222,25 @@ String initializationMessage(Object error) {
       : error.runtimeType.toString();
   if (error is StateError) return error.message;
   return isLocal
-      ? 'Impossible de démarrer Firebase local ($code). Vérifie que tu utilises la dernière version Android de Luma.'
-      : 'Impossible de démarrer Firebase ($code). Vérifie le fichier android/app/google-services.json du projet.';
+      ? 'Could not start local Firebase ($code). Check server host (${ServerConfig.host}) and local emulators.'
+      : 'Could not start Firebase ($code). Verify android/app/google-services.json.';
 }
 
 String authMessage(Object error) {
   final code = error is FirebaseException ? error.code : '';
   return switch (code) {
-    'email-already-in-use' => 'Cette adresse est déjà utilisée.',
-    'invalid-email' => 'Vérifie ton adresse e-mail.',
-    'weak-password' => 'Choisis un mot de passe plus solide.',
+    'email-already-in-use' => 'This email address is already in use.',
+    'invalid-email' => 'Enter a valid email address.',
+    'weak-password' => 'Choose a stronger password (at least 6 characters).',
     'user-not-found' ||
     'wrong-password' ||
-    'invalid-credential' => 'Adresse ou mot de passe incorrect.',
-    'too-many-requests' => 'Trop de tentatives. Réessaie un peu plus tard.',
-    'user-disabled' => 'Ce compte est désactivé.',
-    'permission-denied' => 'Accès refusé. Vérifie les règles Firestore.',
+    'invalid-credential' => 'Incorrect email or password.',
+    'too-many-requests' => 'Too many attempts. Try again shortly.',
+    'user-disabled' => 'This account is disabled.',
+    'permission-denied' => 'Access denied. Verify Firestore security rules.',
     _ =>
       isLocal
-          ? 'Connexion impossible. Vérifie les serveurs locaux et la liaison USB.'
-          : 'Connexion impossible. Vérifie ta connexion et réessaie.',
+          ? 'Connection failed (${ServerConfig.host}). Check local servers, Wi-Fi IP, or USB link.'
+          : 'Connection failed. Check your internet connection and retry.',
   };
 }

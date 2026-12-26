@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 
-/// Les effets sont facultatifs. Leur indisponibilité ne doit jamais bloquer la partie.
+/// Audio and local notification effects. Failures never block combat.
 class Effects extends ChangeNotifier {
   late final _prefs = SharedPreferencesAsync();
   final _notifications = FlutterLocalNotificationsPlugin();
@@ -50,41 +50,45 @@ class Effects extends ChangeNotifier {
     return true;
   }
 
-  Future<void> play(Shot shot) async {
+  Future<void> playSfx(String asset) async {
     if (!audio) return;
     try {
       final player = _player ??= AudioPlayer();
-      final file = shot.state.won
-          ? 'win'
-          : shot.hits.isEmpty
-          ? 'miss'
-          : 'hit';
-      await player.setAsset('sounds/$file.wav');
+      await player.setAsset('sounds/$asset.wav');
       await player.play();
     } catch (_) {
-      debugPrint('Lecture du son indisponible.');
+      debugPrint('Audio playback unavailable.');
     }
   }
 
+  Future<void> play(Shot shot) async {
+    final file = shot.state.won
+        ? 'win'
+        : shot.hits.isEmpty
+        ? 'miss'
+        : 'hit';
+    await playSfx(file);
+  }
+
   Future<void> report(RoundState state) async {
-    if (!notices || state.attempts == 0) return;
+    if (!notices) return;
     try {
       await _notifications.show(
         id: 1,
-        title: state.won ? 'Constellation complète !' : 'Partie terminée',
+        title: state.won ? 'DEMIGOD FELLED — Veyr Defeated!' : 'Hunt Concluded',
         body:
-            '${state.points} points • ${state.found.length} étoiles sur ${state.targets.length}. Retrouve ta partie dans le journal.',
+            '${state.points} Runes • Stage ${state.phase} • ${state.impsSlain} Imps slain. View your Chronicle.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'scores',
-            'Résultats de partie',
-            channelDescription: 'Un résumé à la fin de chaque chasse.',
+            'Hunt Results',
+            channelDescription: 'Summary after each Elden Ring Mobile hunt.',
             playSound: false,
           ),
         ),
       );
     } catch (_) {
-      debugPrint('Notifications indisponibles.');
+      debugPrint('Notifications unavailable.');
     }
   }
 

@@ -44,25 +44,25 @@ class _ResetPasswordState extends State<ResetPassword> {
         key: form,
         child: done
             ? FormBody(
-                'Demande envoyée',
+                'Grace Dispatched',
                 isLocal
-                    ? 'Si ce compte existe, le lien apparaît dans le terminal de l’émulateur Firebase Auth.'
-                    : 'Si ce compte existe, tu recevras un e-mail avec un lien de réinitialisation.',
+                    ? 'If this account exists, the reset link appears in the local Firebase Auth emulator terminal.'
+                    : 'If this account exists, you will receive an email with a password reset link.',
                 [
                   ActionButton(
-                    'Retour à la connexion',
+                    'Return to Sign In',
                     () => Navigator.pop(context),
                   ),
                 ],
               )
             : FormBody(
-                'Mot de passe oublié ?',
-                'Saisis l’adresse utilisée lors de ton inscription.',
+                'Forgot Password?',
+                'Enter the email address used when forging your account.',
                 [
                   EmailField(email),
                   const SizedBox(height: 24),
                   ActionButton(
-                    'Envoyer le lien',
+                    'Send Reset Link',
                     submit,
                     busy: busy,
                     icon: Icons.mail_outline_rounded,

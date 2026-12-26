@@ -60,13 +60,13 @@ class _SignupPageState extends State<SignupPage> {
         child: AutofillGroup(
           child: FormBody(
             widget.existing == null
-                ? 'Créer un compte'
-                : 'Compléter mon profil',
-            'Seuls ton prénom et l’initiale de ton nom apparaîtront dans le classement.',
+                ? 'Forge Your Oath'
+                : 'Complete Tarnished Profile',
+            'Only your first name and last initial will appear on the global leaderboard.',
             [
-              NameField(first, 'Prénom'),
+              NameField(first, 'First Name'),
               const SizedBox(height: 15),
-              NameField(last, 'Nom'),
+              NameField(last, 'Last Name'),
               if (widget.existing == null) ...[
                 const SizedBox(height: 15),
                 EmailField(email),
@@ -75,15 +75,15 @@ class _SignupPageState extends State<SignupPage> {
               ],
               const SizedBox(height: 26),
               ActionButton(
-                widget.existing == null ? 'Créer mon compte' : 'Enregistrer',
+                widget.existing == null ? 'Create Account' : 'Save Profile',
                 submit,
                 busy: busy,
-                icon: Icons.auto_awesome_rounded,
+                icon: Icons.shield_moon_rounded,
               ),
               if (widget.existing != null)
                 TextButton(
                   onPressed: widget.service.logout,
-                  child: const Text('Se déconnecter'),
+                  child: const Text('Sign Out'),
                 ),
             ],
           ),

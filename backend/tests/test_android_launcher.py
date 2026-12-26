@@ -1,4 +1,4 @@
-"""Choix Android et redirections ADB. Aucun appareil réel n'est modifié."""
+"""Android device selection and ADB port forwarding tests. No real device modified."""
 
 from pathlib import Path
 import subprocess
@@ -15,9 +15,9 @@ DEVICES = "List of devices attached\nphone123\tdevice\n"
 
 def test_only_connected_android_is_selected():
     assert local.choose_device(DEVICES + "other\toffline\n", None) == "phone123"
-    with pytest.raises(SystemExit, match="Aucun appareil Android"):
+    with pytest.raises(SystemExit, match="No Android device ready"):
         local.choose_device("List of devices attached\n", None)
-    with pytest.raises(SystemExit, match="Déverrouillez"):
+    with pytest.raises(SystemExit, match="Unlock your phone"):
         local.choose_device("phone123\tunauthorized\n", None)
     with pytest.raises(SystemExit, match="--serial"):
         local.choose_device(DEVICES, "windows")
@@ -28,7 +28,6 @@ def test_only_connected_android_is_selected():
 
 
 def test_android_launcher_reuses_servers():
-    # Réutilise un serveur déjà lancé depuis Lancer.cmd, comme en TP.
     with (
         patch.object(sys, "argv", ["local.py", "--android"]),
         patch.object(local.shutil, "which", side_effect=["adb", "flutter"]),
@@ -60,7 +59,7 @@ def test_never_uninstall_if_android_refuses_update():
         patch.object(local.subprocess, "run", side_effect=[
             subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 1),
         ]) as run,
-        pytest.raises(SystemExit, match="Installation interrompue"),
+        pytest.raises(SystemExit, match="Install aborted"),
     ):
         local.install_android(["adb", "-s", "phone123"])
     assert run.call_count == 2

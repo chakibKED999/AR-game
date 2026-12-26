@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Elden Ring Mobile AR Arena</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: transparent !important;
+    touch-action: none; user-select: none;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    background: transparent !important;
+  }
+</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+
+const sendFlutter = (msg) => {
+  try {
+    if (window.EldenChannel && window.EldenChannel.postMessage) {
+      window.EldenChannel.postMessage(JSON.stringify(msg));
+    }
+  } catch (_) {}
+};
+
+const renderer = new THREE.WebGLRenderer({
+  alpha: true,
+  antialias: true,
+  powerPreference: 'high-performance',
+  premultipliedAlpha: false,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 40);
+camera.position.set(0, 1.45, 0);
+
+// Dark-fantasy Elden Ring PBR lighting
+const hemi = new THREE.HemisphereLight(0x8a7964, 0x161214, 1.15);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight(0xffe0a3, 2.4);
+keyLight.position.set(2.5, 5.0, 3.0);
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x66b8df, 1.3);
+rimLight.position.set(-3.2, 3.5, -2.5);
+scene.add(rimLight);
+
+const eclipseLight = new THREE.PointLight(0xff8c24, 3.2, 7.5, 1.6);
+eclipseLight.position.set(0, 1.5, -3.5);
+scene.add(eclipseLight);
+
+// Ground contact shadow + telegraph ring + AR doorway portal + invisible depth occluders
+const shadowCanvas = document.createElement('canvas');
+shadowCanvas.width = 128; shadowCanvas.height = 128;
+const sctx = shadowCanvas.getContext('2d');
+const grad = sctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+grad.addColorStop(0, 'rgba(0,0,0,0.72)');
+grad.addColorStop(0.55, 'rgba(0,0,0,0.32)');
+grad.addColorStop(1, 'rgba(0,0,0,0.0)');
+sctx.fillStyle = grad;
+sctx.fillRect(0, 0, 128, 128);
+const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+
+const bossShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, 2.6),
+  new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+);
+bossShadow.rotation.x = -Math.PI / 2;
+bossShadow.position.y = 0.01;
+scene.add(bossShadow);
+
+const telegraphRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.95, 1.25, 40),
+  new THREE.MeshBasicMaterial({
+    color: 0xd9383a, transparent: true, opacity: 0.0,
+    side: THREE.DoubleSide, depthWrite: false,
+  })
+);
+telegraphRing.rotation.x = -Math.PI / 2;
+telegraphRing.position.y = 0.03;
+scene.add(telegraphRing);
+
+// Invisible depth-only occluder planes placed over scanned room wall/doorframe/furniture
+const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+const wallOccluder = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.4), occluderMat);
+wallOccluder.position.set(-1.35, 1.4, -3.5);
+wallOccluder.renderOrder = -10;
+scene.add(wallOccluder);
+
+const coverOccluders = [];
+for (let i = 0; i < 4; i++) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.7), occluderMat);
+  m.visible = false;
+  m.renderOrder = -9;
+  scene.add(m);
+  coverOccluders.push(m);
+}
+
+// Subtle dark mist ring framing the scanned doorway threshold
+const portalGroup = new THREE.Group();
+const portalMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.1, 2.8),
+  new THREE.MeshBasicMaterial({
+    color: 0x050406, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide,
+  })
+);
+portalMesh.position.set(0, 1.4, -4.9);
+portalGroup.add(portalMesh);
+scene.add(portalGroup);
+
+// Floating embers around the boss (scales with Stage 1->3)
+const emberCount = 65;
+const emberPos = new Float32Array(emberCount * 3);
+for (let i = 0; i < emberCount; i++) {
+  emberPos[i * 3] = (Math.random() - 0.5) * 3.8;
+  emberPos[i * 3 + 1] = Math.random() * 2.8;
+  emberPos[i * 3 + 2] = -3.8 + (Math.random() - 0.5) * 2.6;
+}
+const emberGeo = new THREE.BufferGeometry();
+emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+const emberMat = new THREE.PointsMaterial({
+  color: 0xffa642, size: 0.045, transparent: true, opacity: 0.8, depthWrite: false,
+});
+const embers = new THREE.Points(emberGeo, emberMat);
+scene.add(embers);
+
+// Co-op ally arcane lightning tether beam (teal-blue beam onto Veyr's gauntlet)
+const tetherGeo = new THREE.BufferGeometry();
+const tetherVerts = new Float32Array(12 * 3);
+tetherGeo.setAttribute('position', new THREE.BufferAttribute(tetherVerts, 3));
+const tetherMat = new THREE.LineBasicMaterial({ color: 0x6ce5ff, transparent: true, opacity: 0 });
+const allyTether = new THREE.Line(tetherGeo, tetherMat);
+scene.add(allyTether);
+
+// Projectiles (golden arrows & cinder fireballs)
+const projectiles = [];
+
+// State synchronized from Flutter
+const state = {
+  phase: 1,
+  bossAction: 'peeking', // peeking | emerging | stalking | telegraph | slam | staggered | retreating | defeated
+  bossX: -0.55,
+  bossZ: -4.4,
+  weakpointOpen: true,
+  shieldUp: false,
+  dodgeUntil: 0,
+  weapon: 'bow',
+  peekSide: 'left',
+  allyBeamUntil: 0,
+  hitFlashUntil: 0,
+  imps: [],
+};
+
+// Camera Gyroscope + Touch fallback
+let baseAlpha = null;
+let gyroYaw = 0, gyroPitch = 0;
+let dragYaw = 0, dragPitch = 0;
+let dragging = false, lastX = 0, lastY = 0;
+
+window.addEventListener('deviceorientation', (e) => {
+  if (e.alpha == null || e.beta == null) return;
+  if (baseAlpha === null) baseAlpha = e.alpha;
+  let da = e.alpha - baseAlpha;
+  if (da > 180) da -= 360;
+  if (da < -180) da += 360;
+  gyroYaw = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(da, -55, 55));
+  gyroPitch = THREE.MathUtils.degToRad(THREE.MathUtils.clamp((e.beta - 75) * 0.45, -24, 24));
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  dragYaw = THREE.MathUtils.clamp(dragYaw - (e.clientX - lastX) * 0.003, -0.75, 0.75);
+  dragPitch = THREE.MathUtils.clamp(dragPitch - (e.clientY - lastY) * 0.0025, -0.4, 0.4);
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+
+// Load articulated .glb models
+const loader = new GLTFLoader();
+let bossRoot = null;
+const bossParts = {};
+let impTemplate = null;
+const impNodes = new Map();
+let bowView = null;
+let bowDraw = 0;
+
+loader.load('./models/veyr_boss.glb', (gltf) => {
+  bossRoot = gltf.scene;
+  bossRoot.scale.setScalar(1.06);
+  bossRoot.position.set(state.bossX, 0, state.bossZ);
+  bossRoot.traverse((obj) => {
+    if (obj.name) bossParts[obj.name] = obj;
+    if (obj.isMesh && obj.material) {
+      obj.material = obj.material.clone();
+    }
+  });
+  scene.add(bossRoot);
+  sendFlutter({ type: 'ready' });
+}, undefined, (err) => {
+  sendFlutter({ type: 'error', detail: String(err) });
+});
+
+loader.load('./models/imp_demon.glb', (gltf) => {
+  impTemplate = gltf.scene;
+  impTemplate.scale.setScalar(0.95);
+});
+
+loader.load('./models/eclipse_bow.glb', (gltf) => {
+  bowView = gltf.scene;
+  bowView.position.set(0.32, -0.26, -0.58);
+  bowView.rotation.set(0.12, -0.28, -0.22);
+  camera.add(bowView);
+  scene.add(camera);
+});
+
+function syncImps() {
+  if (!impTemplate) return;
+  const activeIds = new Set(state.imps.map((i) => i.id));
+  for (const [id, mesh] of impNodes.entries()) {
+    if (!activeIds.has(id)) {
+      scene.remove(mesh);
+      impNodes.delete(id);
+    }
+  }
+  for (const imp of state.imps) {
+    let mesh = impNodes.get(imp.id);
+    if (!mesh) {
+      mesh = impTemplate.clone();
+      mesh.userData.impId = imp.id;
+      scene.add(mesh);
+      impNodes.set(imp.id, mesh);
+    }
+    mesh.userData.targetX = imp.x;
+    mesh.userData.targetZ = imp.z;
+  }
+}
+
+function spawnProjectile(kind) {
+  const isFire = kind === 'fire';
+  const geo = isFire
+    ? new THREE.SphereGeometry(0.11, 12, 10)
+    : new THREE.CylinderGeometry(0.015, 0.015, 0.68, 8);
+  if (!isFire) geo.rotateX(Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color: isFire ? 0xff6a1a : 0xffe27a });
+  const mesh = new THREE.Mesh(geo, mat);
+
+  const origin = new THREE.Vector3(0.24, -0.18, -0.5).applyMatrix4(camera.matrixWorld);
+  const dir = new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld).normalize();
+  mesh.position.copy(origin);
+  mesh.quaternion.copy(camera.quaternion);
+  scene.add(mesh);
+  projectiles.push({ mesh, dir, speed: isFire ? 11.5 : 18.0, born: performance.now(), kind });
+}
+
+const raycaster = new THREE.Raycaster();
+
+function performAttack(weapon) {
+  state.weapon = weapon;
+  if (weapon === 'bow' || weapon === 'fire') {
+    bowDraw = 1.0;
+    spawnProjectile(weapon);
+  }
+  // Raycast center reticle (0,0) with generous cone tolerance for mobile AR feel
+  const testCoords = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.06, 0),
+    new THREE.Vector2(-0.06, 0),
+    new THREE.Vector2(0, 0.07),
+    new THREE.Vector2(0, -0.07),
+  ];
+
+  // 1. Check imps first if close
+  const impMeshes = Array.from(impNodes.values());
+  for (const pt of testCoords) {
+    raycaster.setFromCamera(pt, camera);
+    const impHits = raycaster.intersectObjects(impMeshes, true);
+    if (impHits.length > 0 && impHits[0].distance < 7.5) {
+      let cur = impHits[0].object;
+      while (cur && !cur.userData.impId) cur = cur.parent;
+      if (cur && cur.userData.impId) {
+        sendFlutter({ type: 'hit', target: 'imp', impId: cur.userData.impId, weapon, weakpoint: false });
+        return;
+      }
+    }
+  }
+
+  // 2. Check boss + Eclipse Core weakpoint
+  if (bossRoot && state.bossAction !== 'defeated') {
+    for (const pt of testCoords) {
+      raycaster.setFromCamera(pt, camera);
+      const bossHits = raycaster.intersectObject(bossRoot, true);
+      if (bossHits.length > 0) {
+        let cur = bossHits[0].object;
+        let weakpoint = false;
+        while (cur) {
+          if (cur.name === 'EclipseCore') weakpoint = true;
+          cur = cur.parent;
+        }
+        state.hitFlashUntil = performance.now() + 140;
+        sendFlutter({ type: 'hit', target: 'boss', weapon, weakpoint });
+        return;
+      }
+    }
+  }
+  sendFlutter({ type: 'miss_swing', weapon });
+}
+
+window.ArenaBridge = {
+  updateState(next) {
+    Object.assign(state, next);
+    if (next.room) {
+      const side = next.room.peekSide || 'left';
+      state.peekSide = side;
+      wallOccluder.position.x = side === 'left' ? -1.42 : 1.42;
+      const dw = next.room.doorway?.box || [0.34, 0.08, 0.72, 0.9];
+      portalMesh.position.x = ((dw[0] + dw[2]) * 0.5 - 0.5) * 4.2;
+      const boxes = next.room.coverBoxes || [];
+      for (let i = 0; i < coverOccluders.length; i++) {
+        const occ = coverOccluders[i];
+        if (i < boxes.length) {
+          const b = boxes[i].box;
+          occ.visible = true;
+          occ.position.set(((b[0] + b[2]) * 0.5 - 0.5) * 3.6, 0.55, -2.9);
+        } else {
+          occ.visible = false;
+        }
+      }
+    }
+    syncImps();
+  },
+  fireWeapon(weapon) {
+    performAttack(weapon);
+  },
+  triggerDodge() {
+    state.dodgeUntil = performance.now() + 450;
+  },
+  triggerAllyBeam() {
+    state.allyBeamUntil = performance.now() + 650;
+  },
+  calibrate() {
+    baseAlpha = null;
+    dragYaw = 0;
+    dragPitch = 0;
+  },
+};
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const now = performance.now();
+  const t = now * 0.001;
+
+  // Dodge sidestep + camera sensor look
+  let dodgeX = 0;
+  if (now < state.dodgeUntil) {
+    const p = 1 - (state.dodgeUntil - now) / 450;
+    dodgeX = Math.sin(p * Math.PI) * 0.42;
+  }
+  camera.position.x = THREE.MathUtils.lerp(camera.position.x, dodgeX, 0.28);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = gyroYaw + dragYaw;
+  camera.rotation.x = gyroPitch + dragPitch;
+
+  // Animate bow foreground viewmodel
+  if (bowView) {
+    bowView.visible = state.weapon === 'bow' || state.weapon === 'fire';
+    bowDraw = Math.max(0, bowDraw - dt * 3.6);
+    bowView.position.z = -0.58 + bowDraw * 0.10;
+    bowView.position.y = -0.26 + Math.sin(t * 2.2) * 0.008;
+  }
+
+  // Boss pose & movement across 3 difficulty stages
+  if (bossRoot) {
+    const speedMult = 1.0 + (state.phase - 1) * 0.35;
+    bossRoot.position.x = THREE.MathUtils.lerp(bossRoot.position.x, state.bossX, dt * 3.2 * speedMult);
+    bossRoot.position.z = THREE.MathUtils.lerp(bossRoot.position.z, state.bossZ, dt * 3.2 * speedMult);
+    bossRoot.lookAt(camera.position.x, 0, camera.position.z);
+
+    if (state.bossAction === 'defeated') {
+      bossRoot.position.y = THREE.MathUtils.lerp(bossRoot.position.y, -2.2, dt * 2.5);
+      bossRoot.rotation.x = THREE.MathUtils.lerp(bossRoot.rotation.x, 0.6, dt * 2.0);
+    } else {
+      bossRoot.position.y = Math.abs(Math.sin(t * 2.6 * speedMult)) * (state.bossAction === 'emerging' ? 0.08 : 0.02);
+    }
+
+    const torso = bossParts.Torso;
+    const helm = bossParts.BellHelm;
+    const armL = bossParts.LeftArm;
+    const armR = bossParts.RightArm;
+    const legL = bossParts.LeftLeg;
+    const legR = bossParts.RightLeg;
+    const core = bossParts.EclipseCore;
+
+    if (torso && helm && armL && armR && legL && legR) {
+      let stride = state.bossAction === 'emerging' || state.bossAction === 'retreating'
+        ? Math.sin(t * 4.4 * speedMult) * 0.36
+        : 0;
+      legL.rotation.x = stride;
+      legR.rotation.x = -stride;
+
+      if (state.bossAction === 'telegraph') {
+        armR.rotation.x = -1.65 + Math.sin(t * 14) * 0.08;
+        armL.rotation.x = -1.1;
+        torso.rotation.x = -0.18;
+      } else if (state.bossAction === 'slam') {
+        armR.rotation.x = 0.75;
+        armL.rotation.x = 0.65;
+        torso.rotation.x = 0.32;
+      } else if (state.bossAction === 'staggered') {
+        torso.rotation.x = 0.42;
+        helm.rotation.x = 0.3;
+        armL.rotation.x = 0.25;
+        armR.rotation.x = 0.25;
+      } else if (state.bossAction === 'peeking') {
+        torso.rotation.x = 0.08;
+        torso.rotation.z = state.peekSide === 'left' ? -0.18 : 0.18;
+        armL.rotation.x = -0.45;
+        armR.rotation.x = -0.45;
+      } else {
+        torso.rotation.x = 0.06;
+        torso.rotation.z = 0;
+        helm.rotation.z = Math.sin(t * 1.9) * 0.05;
+        armL.rotation.x = -0.35 + stride * 0.5;
+        armR.rotation.x = -0.35 - stride * 0.5;
+      }
+    }
+
+    if (core) {
+      const pulse = 1.0 + Math.sin(t * (state.phase === 3 ? 9 : 4.5)) * (state.weakpointOpen ? 0.16 : 0.04);
+      core.scale.setScalar(pulse);
+    }
+
+    const flash = now < state.hitFlashUntil;
+    eclipseLight.position.set(bossRoot.position.x, 1.45, bossRoot.position.z + 0.55);
+    eclipseLight.intensity = flash ? 6.5 : 2.8 + state.phase * 0.9;
+    eclipseLight.color.setHex(state.phase === 3 ? 0xff4518 : 0xff942b);
+
+    bossShadow.position.set(bossRoot.position.x, 0.01, bossRoot.position.z);
+    telegraphRing.position.set(bossRoot.position.x, 0.03, bossRoot.position.z + 0.35);
+    telegraphRing.material.opacity = state.bossAction === 'telegraph' ? (0.45 + 0.35 * Math.sin(t * 12)) : 0;
+  }
+
+  // Animate Imps
+  for (const impMesh of impNodes.values()) {
+    const tx = impMesh.userData.targetX ?? 0;
+    const tz = impMesh.userData.targetZ ?? -2.8;
+    impMesh.position.x = THREE.MathUtils.lerp(impMesh.position.x, tx, dt * 3.0);
+    impMesh.position.z = THREE.MathUtils.lerp(impMesh.position.z, tz, dt * 3.0);
+    impMesh.position.y = Math.abs(Math.sin(t * 6.5 + tx)) * 0.14;
+    impMesh.lookAt(camera.position.x, 0, camera.position.z);
+  }
+
+  // Update embers
+  const eArr = emberGeo.attributes.position.array;
+  for (let i = 0; i < emberCount; i++) {
+    eArr[i * 3 + 1] += dt * (0.45 + state.phase * 0.25);
+    if (eArr[i * 3 + 1] > 3.0) {
+      eArr[i * 3 + 1] = 0.1;
+      eArr[i * 3] = (bossRoot ? bossRoot.position.x : 0) + (Math.random() - 0.5) * 2.6;
+      eArr[i * 3 + 2] = (bossRoot ? bossRoot.position.z : -3.5) + (Math.random() - 0.5) * 1.4;
+    }
+  }
+  emberGeo.attributes.position.needsUpdate = true;
+  emberMat.color.setHex(state.phase === 3 ? 0xff5a22 : 0xffaa44);
+
+  // Co-op ally tether beam
+  if (now < state.allyBeamUntil && bossRoot) {
+    tetherMat.opacity = (state.allyBeamUntil - now) / 650;
+    const pArr = tetherGeo.attributes.position.array;
+    const start = new THREE.Vector3(-1.85, 1.15, -1.35);
+    const end = new THREE.Vector3(bossRoot.position.x - 0.5, 0.45, bossRoot.position.z + 0.35);
+    for (let i = 0; i < 12; i++) {
+      const f = i / 11;
+      pArr[i * 3] = THREE.MathUtils.lerp(start.x, end.x, f) + (i > 0 && i < 11 ? (Math.random() - 0.5) * 0.12 : 0);
+      pArr[i * 3 + 1] = THREE.MathUtils.lerp(start.y, end.y, f) + (i > 0 && i < 11 ? (Math.random() - 0.5) * 0.12 : 0);
+      pArr[i * 3 + 2] = THREE.MathUtils.lerp(start.z, end.z, f);
+    }
+    tetherGeo.attributes.position.needsUpdate = true;
+  } else {
+    tetherMat.opacity = 0;
+  }
+
+  // Advance arrows / fireballs
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.mesh.position.addScaledVector(p.dir, p.speed * dt);
+    if (now - p.born > 650) {
+      scene.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.mesh.material.dispose();
+      projectiles.splice(i, 1);
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>

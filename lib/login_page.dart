@@ -6,8 +6,9 @@ import 'signup_page.dart';
 import 'ui.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage(this.service, {super.key});
+  const LoginPage(this.service, {super.key, this.onHostChanged});
   final AuthService service;
+  final ValueChanged<String>? onHostChanged;
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -31,6 +32,88 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> configureWifiHost() async {
+    final controller = TextEditingController(text: ServerConfig.host);
+    bool scanning = false;
+    String? scanNote;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          backgroundColor: panel,
+          title: Text('Local Wi-Fi Host', style: type(18, weight: 800, color: brightGold, serif: true)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Use 127.0.0.1 over USB, or enter the host PC LAN IP (e.g. 192.168.1.25) for Wi-Fi co-op.',
+                style: type(13, color: muted),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Server IP / Host',
+                  prefixIcon: Icon(Icons.wifi_rounded),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton.icon(
+                icon: scanning
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.radar_rounded),
+                label: Text(scanning ? 'Scanning Wi-Fi...' : 'Auto-Discover Host on Wi-Fi'),
+                onPressed: scanning
+                    ? null
+                    : () async {
+                        setDialog(() {
+                          scanning = true;
+                          scanNote = null;
+                        });
+                        final found = await ServerConfig.discoverLanHost();
+                        if (!ctx.mounted) return;
+                        setDialog(() {
+                          scanning = false;
+                          if (found != null) {
+                            controller.text = found;
+                            scanNote = 'Found host at $found';
+                          } else {
+                            scanNote = 'No host PC responded on UDP 18001. Enter IP manually.';
+                          }
+                        });
+                      },
+              ),
+              if (scanNote != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(scanNote!, style: type(12, color: gold)),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final host = controller.text.trim();
+                Navigator.pop(ctx);
+                if (host.isNotEmpty) widget.onHostChanged?.call(host);
+              },
+              child: const Text('Apply'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
   @override
   void dispose() {
     email.dispose();
@@ -51,12 +134,12 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               Stack(
                 children: [
-                  const Scene(ratio: 1.38),
+                  const Scene(ratio: 1.42),
                   SafeArea(
                     bottom: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-                      child: const Mark(size: 30),
+                      child: const Mark(size: 28),
                     ),
                   ),
                 ],
@@ -67,13 +150,16 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('À toi de jouer', style: type(31, weight: 800)),
-                    const SizedBox(height: 7),
                     Text(
-                      'Transforme les objets autour de toi en constellations.',
-                      style: type(15, color: muted),
+                      'Arise, Tarnished',
+                      style: type(29, weight: 800, color: brightGold, serif: true),
                     ),
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Step into the Eclipse. Hunt AR bosses alone or with allies over local Wi-Fi.',
+                      style: type(14, color: muted),
+                    ),
+                    const SizedBox(height: 22),
                     EmailField(email),
                     const SizedBox(height: 14),
                     PasswordField(password, submit: signIn),
@@ -88,12 +174,12 @@ class _LoginPageState extends State<LoginPage> {
                                       ResetPassword(widget.service, email.text),
                                 ),
                               ),
-                        child: const Text('Mot de passe oublié ?'),
+                        child: const Text('Forgot password?'),
                       ),
                     ),
                     const SizedBox(height: 6),
                     ActionButton(
-                      'Se connecter',
+                      'Enter the Lands Between',
                       signIn,
                       busy: busy,
                       icon: Icons.arrow_forward_rounded,
@@ -105,7 +191,7 @@ class _LoginPageState extends State<LoginPage> {
                         alignment: WrapAlignment.center,
                         children: [
                           Text(
-                            'Pas encore de compte ?',
+                            'New Tarnished?',
                             style: type(14, color: muted),
                           ),
                           TextButton(
@@ -117,7 +203,7 @@ class _LoginPageState extends State<LoginPage> {
                                           SignupPage(widget.service),
                                     ),
                                   ),
-                            child: const Text('Créer un compte'),
+                            child: const Text('Create Account'),
                           ),
                         ],
                       ),
@@ -125,11 +211,14 @@ class _LoginPageState extends State<LoginPage> {
                     if (isLocal)
                       Center(
                         child: Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            'Mode local  •  Comptes de test uniquement',
-                            textAlign: TextAlign.center,
-                            style: type(11, color: muted),
+                          padding: const EdgeInsets.only(top: 6),
+                          child: TextButton.icon(
+                            onPressed: busy ? null : configureWifiHost,
+                            icon: const Icon(Icons.wifi_rounded, size: 17),
+                            label: Text(
+                              'Server: ${ServerConfig.host}  •  Configure Wi-Fi',
+                              style: type(12, color: muted),
+                            ),
                           ),
                         ),
                       ),

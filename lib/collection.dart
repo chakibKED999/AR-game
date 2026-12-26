@@ -1,118 +1,100 @@
 import 'package:flutter/material.dart';
 
-import 'models.dart';
-import 'star_map.dart';
 import 'ui.dart';
 
-typedef Pattern = ({String title, String guide, List<StarPosition> points});
+typedef BadgeDef = ({String title, String guide, IconData icon, Color tint});
 
-const patterns = <Pattern>[
+const bossBadges = <BadgeDef>[
   (
-    title: 'Le Sommet',
-    guide: 'Place l’objet du milieu plus haut que les deux autres.',
-    points: [
-      StarPosition(.12, .86),
-      StarPosition(.5, .1),
-      StarPosition(.88, .86),
-    ],
+    title: 'Bellbreaker',
+    guide: 'Fell Veyr, the Hollow Bell in solo or co-op AR combat.',
+    icon: Icons.notifications_off_rounded,
+    tint: brightGold,
   ),
   (
-    title: 'Le Croissant',
-    guide: 'Fais descendre l’objet central sous ses voisins.',
-    points: [
-      StarPosition(.12, .14),
-      StarPosition(.5, .9),
-      StarPosition(.88, .14),
-    ],
+    title: 'Relic Seeker',
+    guide: 'Scan all 3 real-world room catalysts with the AI camera.',
+    icon: Icons.center_focus_strong_rounded,
+    tint: arcane,
   ),
   (
-    title: 'La Ceinture',
-    guide: 'Dispose les trois objets sur une ligne horizontale.',
-    points: [StarPosition(.1, .5), StarPosition(.5, .5), StarPosition(.9, .5)],
+    title: 'Solar Speedrunner',
+    guide: 'Defeat Veyr within 180s during a Timed Eclipse Trial.',
+    icon: Icons.timer_rounded,
+    tint: ember,
   ),
   (
-    title: 'La Comète',
-    guide: 'Forme une diagonale avec les trois objets.',
-    points: [StarPosition(.1, .9), StarPosition(.5, .5), StarPosition(.9, .1)],
+    title: 'Oath of Co-op',
+    guide: 'Slay Veyr alongside allies on the same local Wi-Fi.',
+    icon: Icons.groups_rounded,
+    tint: mint,
   ),
   (
-    title: 'Le Phare',
-    guide: 'Aligne les trois objets verticalement au centre du cadre.',
-    points: [StarPosition(.5, 0), StarPosition(.5, .5), StarPosition(.5, 1)],
+    title: 'Imp Slayer',
+    guide: 'Banish at least 3 Ash Imps during a single hunt.',
+    icon: Icons.whatshot_rounded,
+    tint: rose,
+  ),
+  (
+    title: 'Iron Parry',
+    guide: 'Parry 2 telegraphed bell slams using the Shield Guard.',
+    icon: Icons.shield_rounded,
+    tint: gold,
   ),
 ];
 
-class SkyCollection extends StatelessWidget {
-  const SkyCollection(this.unlocked, {super.key});
+class BossCollection extends StatelessWidget {
+  const BossCollection(this.unlocked, {super.key});
   final List<String> unlocked;
 
   void open(BuildContext context) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (context) => SafeArea(child: CenterPageSheet(unlocked)),
+    builder: (context) => SafeArea(child: CompendiumSheet(unlocked)),
   );
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Voir les constellations et les indices',
+    label: 'View Elden Ring Mobile badges and boss stages',
     child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () => open(context),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text('Mon ciel', style: type(18, weight: 800))),
-                Text(
-                  '${unlocked.length} / ${patterns.length}',
-                  style: type(14, color: gold, weight: 800),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: muted),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                for (final shape in patterns)
+        child: Surface(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                children: [
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: _Emblem(shape, unlocked.contains(shape.title)),
+                    child: Text(
+                      'Trophies & Great Runes',
+                      style: type(17, weight: 800, serif: true, color: brightGold),
                     ),
                   ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _Emblem extends StatelessWidget {
-  const _Emblem(this.shape, this.obtained);
-  final Pattern shape;
-  final bool obtained;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: shape.title,
-    child: Surface(
-      padding: const EdgeInsets.all(5),
-      radius: 15,
-      color: obtained ? const Color(0xFF302A3B) : const Color(0xFF1B2140),
-      line: obtained ? gold.withValues(alpha: .65) : border,
-      child: SizedBox(
-        height: 40,
-        child: CustomPaint(
-          painter: Constellation(
-            shape.points,
-            1,
-            color: obtained ? gold : const Color(0xFF8993BC),
+                  Text(
+                    '${unlocked.length} / ${bossBadges.length}',
+                    style: type(14, color: gold, weight: 800),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: muted),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  for (final b in bossBadges)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: _BadgeEmblem(b, unlocked.contains(b.title)),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -120,9 +102,38 @@ class _Emblem extends StatelessWidget {
   );
 }
 
-class CenterPageSheet extends StatelessWidget {
-  const CenterPageSheet(this.unlocked, {super.key});
+class _BadgeEmblem extends StatelessWidget {
+  const _BadgeEmblem(this.badge, this.obtained);
+  final BadgeDef badge;
+  final bool obtained;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: badge.title,
+    child: Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: obtained
+            ? badge.tint.withValues(alpha: .16)
+            : const Color(0xFF100E12),
+        border: Border.all(
+          color: obtained ? badge.tint.withValues(alpha: .8) : border,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        badge.icon,
+        color: obtained ? badge.tint : muted.withValues(alpha: .45),
+        size: 22,
+      ),
+    ),
+  );
+}
+
+class CompendiumSheet extends StatelessWidget {
+  const CompendiumSheet(this.unlocked, {super.key});
   final List<String> unlocked;
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
@@ -130,47 +141,75 @@ class CenterPageSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Mon ciel', style: type(26, weight: 800)),
-        const SizedBox(height: 8),
         Text(
-          'Chaque étoile reprend la position d’un objet dans ta photo. Essaie de reproduire ces cinq formes.',
-          style: type(14, color: muted),
+          'Veyr, the Hollow Bell',
+          style: type(24, weight: 800, color: brightGold, serif: true),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Scan your room so the AI server maps your doorway and furniture cover. Veyr stalks through 3 escalating stages:',
+          style: type(13, color: muted),
         ),
         const SizedBox(height: 12),
-        for (final p in patterns)
+        const _StageRow('Stage I • Threshold Stalker', 'Peeks behind your doorway wall and summons Ash Imps.'),
+        const _StageRow('Stage II • Bell of Cinders', 'Faster advances & opens the glowing Solar Eclipse weakpoint.'),
+        const _StageRow('Stage III • Eclipse Unchained', 'Enraged multi-slams, cover ambushes, and imp swarms.'),
+        const Divider(height: 28),
+        Text('Trophies', style: type(18, weight: 800, serif: true)),
+        const SizedBox(height: 8),
+        for (final b in bossBadges)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
+            padding: const EdgeInsets.symmetric(vertical: 9),
             child: Row(
               children: [
-                SizedBox(
-                  width: 74,
-                  child: _Emblem(p, unlocked.contains(p.title)),
-                ),
+                SizedBox(width: 52, child: _BadgeEmblem(b, unlocked.contains(b.title))),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p.title, style: type(16, weight: 800)),
-                      const SizedBox(height: 4),
-                      Text(p.guide, style: type(13, color: muted)),
+                      Text(b.title, style: type(15, weight: 800)),
+                      const SizedBox(height: 2),
+                      Text(b.guide, style: type(12, color: muted)),
                     ],
                   ),
                 ),
-                const SizedBox(width: 4),
-                if (unlocked.contains(p.title))
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: mint,
-                    size: 20,
-                    semanticLabel: 'Obtenue',
-                  ),
+                if (unlocked.contains(b.title))
+                  const Icon(Icons.check_circle_rounded, color: mint, size: 20),
               ],
             ),
           ),
-        const SizedBox(height: 8),
-        ActionButton('Fermer', () => Navigator.pop(context)),
+        const SizedBox(height: 12),
+        ActionButton('Close', () => Navigator.pop(context)),
       ],
+    ),
+  );
+}
+
+class _StageRow extends StatelessWidget {
+  const _StageRow(this.title, this.desc);
+  final String title, desc;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Surface(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      radius: 12,
+      child: Row(
+        children: [
+          const Icon(Icons.local_fire_department_rounded, color: ember, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: type(13, weight: 800, color: brightGold)),
+                Text(desc, style: type(12, color: muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

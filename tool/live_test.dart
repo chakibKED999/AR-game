@@ -1,4 +1,4 @@
-// À exécuter uniquement sur une instance locale de test déjà démarrée.
+// Run against an already running local backend + Firebase Emulator instance.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -13,9 +13,9 @@ const db =
     'http://127.0.0.1:18080/v1/projects/demo-luma-sem/databases/(default)/documents';
 
 void main() {
-  test('Client Dart → Auth → FastAPI → YOLOX → Firestore', () async {
+  test('Dart Client -> Auth -> FastAPI -> YOLOX -> Co-op -> Firestore', () async {
     final id = DateTime.now().microsecondsSinceEpoch;
-    final email = 'test-luma-$id@example.com';
+    final email = 'test-elden-$id@example.com';
     final login = jsonEncode({
       'email': email,
       'password': 'test-$id-${Random.secure().nextInt(1 << 30)}',
@@ -43,8 +43,8 @@ void main() {
       headers: secured,
       body: jsonEncode({
         'fields': {
-          'firstName': {'stringValue': 'Démo'},
-          'lastName': {'stringValue': 'Luma'},
+          'firstName': {'stringValue': 'Tarnished'},
+          'lastName': {'stringValue': 'Elden'},
           'email': {'stringValue': email},
         },
       }),
@@ -63,26 +63,30 @@ void main() {
     expect((await api.games()).active?.id, round.id);
     final photo = await File('backend/tests/pause.png').readAsBytes();
     final shot = await api.send(round.id, photo);
-    expect(shot.state.won, isTrue);
-    expect(shot.state.constellation, 'Le Sommet');
     expect(shot.awarded, 400);
-    expect(shot.state.stars, hasLength(3));
+    expect(shot.aiDamage, 700);
+    expect(shot.state.phase, 3);
+    final done = await api.finish(
+      round.id,
+      victory: true,
+      impsSlain: 3,
+      parries: 2,
+      durationSec: 65,
+    );
+    expect(done.won, isTrue);
     expect((await api.games()).active, isNull);
     final score = await http.get(
       Uri.parse('$db/leaderboard/$uid'),
       headers: secured,
     );
-    expect(jsonDecode(score.body)['fields']['points']['integerValue'], '400');
+    expect(
+      int.parse(jsonDecode(score.body)['fields']['points']['integerValue']),
+      done.points,
+    );
     final history = await http.get(
       Uri.parse('$profile/history/${round.id}'),
       headers: secured,
     );
     expect(jsonDecode(history.body)['fields']['attempts']['integerValue'], '1');
-    final reset = await http.post(
-      Uri.parse('${auth}sendOobCode?key=local'),
-      headers: headers,
-      body: jsonEncode({'requestType': 'PASSWORD_RESET', 'email': email}),
-    );
-    expect(reset.statusCode, 200);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

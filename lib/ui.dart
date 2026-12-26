@@ -3,21 +3,29 @@ import 'package:flutter/services.dart';
 
 import 'models.dart';
 
-const sky = Color(0xFF0B0F25);
-const panel = Color(0xFF161C38);
-const border = Color(0xFF2C3456);
-const gold = Color(0xFFFFD379);
-const lilac = Color(0xFFBCB3FF);
-const mint = Color(0xFF7BE4C2);
-const muted = Color(0xFFB1BAD6);
-const rose = Color(0xFFFF9CA4);
-const snow = Color(0xFFF7F7FF);
+// Dark Elden Ring PC-inspired obsidian & tarnished gold palette
+const obsidian = Color(0xFF09080A);
+const sky = obsidian;
+const panel = Color(0xFF141115);
+const panelElevated = Color(0xFF1C171B);
+const border = Color(0xFF3A2F22);
+const gold = Color(0xFFD9B25F);
+const brightGold = Color(0xFFF6D788);
+const lilac = Color(0xFF9E8A6E); // tarnished bronze accent
+const arcane = Color(0xFF63D2EB); // player mana / co-op tether cyan
+const ember = Color(0xFFFF7D2D); // fire & eclipse ember
+const crimson = Color(0xFF9F222A); // boss HP crimson
+const mint = Color(0xFF72D6A3);
+const muted = Color(0xFFA3998B);
+const rose = Color(0xFFE77B7D);
+const snow = Color(0xFFF2EBDC); // bone parchment
 
 TextStyle type(
   double size, {
   Color color = snow,
   int weight = 600,
   double? spacing,
+  bool serif = false,
 }) => TextStyle(
   fontSize: size,
   color: color,
@@ -25,29 +33,35 @@ TextStyle type(
   height: 1.3,
   fontVariations: [FontVariation('wght', weight.toDouble())],
   fontWeight: FontWeight.values[(weight ~/ 100) - 1],
-  letterSpacing: spacing ?? (size >= 24 ? -.7 : 0),
+  letterSpacing: spacing ?? (serif ? 1.15 : (size >= 24 ? -.4 : 0)),
 );
 
-ThemeData lumaTheme() {
+ThemeData erTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: lilac,
+    seedColor: gold,
     brightness: Brightness.dark,
-  ).copyWith(primary: gold, onPrimary: sky, surface: panel, error: rose);
+  ).copyWith(
+    primary: gold,
+    onPrimary: obsidian,
+    secondary: arcane,
+    surface: panel,
+    error: rose,
+  );
   final input = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(14),
     borderSide: const BorderSide(color: border),
   );
   return ThemeData(
     fontFamily: 'Manrope',
     colorScheme: scheme,
-    scaffoldBackgroundColor: sky,
+    scaffoldBackgroundColor: obsidian,
     appBarTheme: AppBarTheme(
       systemOverlayStyle: SystemUiOverlayStyle.light,
-      backgroundColor: sky,
+      backgroundColor: obsidian,
       scrolledUnderElevation: 0,
       foregroundColor: snow,
       centerTitle: true,
-      titleTextStyle: type(18, weight: 800),
+      titleTextStyle: type(17, weight: 800, color: brightGold, serif: true),
     ),
     textTheme: TextTheme(
       bodyMedium: type(14),
@@ -55,49 +69,52 @@ ThemeData lumaTheme() {
       bodySmall: type(12),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: const Color(0xFF333A60),
-      contentTextStyle: type(14),
+      backgroundColor: const Color(0xFF241D1B),
+      contentTextStyle: type(14, color: snow),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: border),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       isDense: false,
       filled: true,
       fillColor: panel,
-      prefixIconColor: muted,
+      prefixIconColor: gold,
       suffixIconColor: muted,
       labelStyle: type(14, color: muted),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       border: input,
       enabledBorder: input,
       focusedBorder: input.copyWith(
-        borderSide: const BorderSide(color: lilac, width: 1.5),
+        borderSide: const BorderSide(color: gold, width: 1.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: gold,
-        foregroundColor: sky,
-        minimumSize: const Size(0, 56),
-        disabledBackgroundColor: border,
+        foregroundColor: obsidian,
+        minimumSize: const Size(0, 54),
+        disabledBackgroundColor: const Color(0xFF27211C),
         disabledForegroundColor: muted,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: type(16, weight: 800),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: type(15, weight: 800, spacing: .4),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: lilac,
+        foregroundColor: gold,
         textStyle: type(14, weight: 800),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 76,
-      backgroundColor: const Color(0xFF10152D),
-      indicatorColor: const Color(0xFF383253),
+      height: 74,
+      backgroundColor: const Color(0xFF0E0C0F),
+      indicatorColor: const Color(0xFF2B2217),
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? gold : muted,
+          color: s.contains(WidgetState.selected) ? brightGold : muted,
           size: 23,
         ),
       ),
@@ -105,7 +122,7 @@ ThemeData lumaTheme() {
         (s) => type(
           11,
           weight: 800,
-          color: s.contains(WidgetState.selected) ? gold : muted,
+          color: s.contains(WidgetState.selected) ? brightGold : muted,
         ),
       ),
     ),
@@ -118,6 +135,8 @@ ThemeData lumaTheme() {
   );
 }
 
+ThemeData lumaTheme() => erTheme();
+
 void message(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -125,27 +144,56 @@ void message(BuildContext context, String text) {
 }
 
 class Mark extends StatelessWidget {
-  const Mark({super.key, this.size = 25});
+  const Mark({super.key, this.size = 24});
   final double size;
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(Icons.auto_awesome_rounded, size: size * .98, color: gold),
-      const SizedBox(width: 7),
-      Text('Luma', style: type(size, weight: 800, spacing: -1)),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(size * .28),
+        child: Image.asset(
+          'images/elden_logo.png',
+          width: size * 1.15,
+          height: size * 1.15,
+          fit: BoxFit.cover,
+        ),
+      ),
+      const SizedBox(width: 9),
+      Flexible(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ELDEN RING',
+              overflow: TextOverflow.ellipsis,
+              style: type(size * .76, weight: 800, color: brightGold, serif: true),
+            ),
+            Text(
+              'MOBILE',
+              style: type(
+                size * .40,
+                weight: 800,
+                color: gold,
+                spacing: 3.2,
+              ),
+            ),
+          ],
+        ),
+      ),
     ],
   );
 }
 
 class Eyebrow extends StatelessWidget {
-  const Eyebrow(this.label, {super.key, this.color = lilac});
+  const Eyebrow(this.label, {super.key, this.color = gold});
   final String label;
   final Color color;
   @override
   Widget build(BuildContext context) => Text(
     label.toUpperCase(),
-    style: type(11, color: color, weight: 800, spacing: 1.55),
+    style: type(11, color: color, weight: 800, spacing: 1.7),
   );
 }
 
@@ -169,14 +217,14 @@ class ActionButton extends StatelessWidget {
       child: busy
           ? const SizedBox.square(
               dimension: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(strokeWidth: 2, color: obsidian),
             )
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 22),
-                  const SizedBox(width: 10),
+                  Icon(icon, size: 21),
+                  const SizedBox(width: 9),
                 ],
                 Flexible(child: Text(label, textAlign: TextAlign.center)),
               ],
@@ -191,22 +239,22 @@ class Surface extends StatelessWidget {
     required this.child,
     this.color = panel,
     this.line = border,
-    this.padding = const EdgeInsets.all(18),
-    this.radius = 22,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 18,
   });
   final Widget child;
   final EdgeInsets padding;
   final double radius;
   final Color color, line;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(
-      border: Border.all(color: line),
-      color: color,
+  Widget build(BuildContext context) => Material(
+    color: color,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: line),
       borderRadius: BorderRadius.circular(radius),
     ),
-    child: child,
+    child: Padding(padding: padding, child: child),
   );
 }
 
@@ -225,7 +273,7 @@ class CenterPage extends StatelessWidget {
 }
 
 class Scene extends StatelessWidget {
-  const Scene({super.key, this.end = sky, this.ratio = 1.62});
+  const Scene({super.key, this.end = obsidian, this.ratio = 1.68});
   final Color end;
   final double ratio;
   @override
@@ -236,10 +284,10 @@ class Scene extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'images/luma.png',
+            'images/elden_hero.png',
             cacheWidth: 1080,
             fit: BoxFit.cover,
-            alignment: const Alignment(.25, -.65),
+            alignment: const Alignment(0, -.3),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -247,11 +295,11 @@ class Scene extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  end.withValues(alpha: 0),
-                  end.withValues(alpha: .12),
+                  end.withValues(alpha: .15),
+                  end.withValues(alpha: .35),
                   end,
                 ],
-                stops: const [.48, .66, 1],
+                stops: const [.35, .68, 1],
               ),
             ),
           ),
@@ -262,30 +310,49 @@ class Scene extends StatelessWidget {
 }
 
 class ObjectIcon extends StatelessWidget {
-  const ObjectIcon(this.item, {super.key, this.size = 60});
+  const ObjectIcon(this.item, {super.key, this.size = 56});
   final Target item;
   final double size;
+
+  static IconData iconFor(String id) => switch (id) {
+    'laptop' => Icons.bolt_rounded,
+    'mouse' => Icons.adjust_rounded,
+    'keyboard' => Icons.grid_view_rounded,
+    'cup' => Icons.local_cafe_rounded,
+    'bottle' => Icons.science_rounded,
+    'bowl' => Icons.local_fire_department_rounded,
+    'book' => Icons.menu_book_rounded,
+    'chair' => Icons.chair_alt_rounded,
+    'backpack' => Icons.shield_rounded,
+    _ => Icons.auto_awesome_rounded,
+  };
+
+  static Color accentFor(String id) => switch (id) {
+    'laptop' || 'mouse' => arcane,
+    'bowl' => ember,
+    'bottle' => rose,
+    'chair' || 'backpack' => gold,
+    _ => brightGold,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final i = item.sprite;
+    final accent = accentFor(item.id);
     return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: size,
-        child: Stack(
-          children: [
-            Positioned(
-              left: -(i % 3) * size,
-              top: -(i ~/ 3) * size,
-              width: size * 3,
-              height: size * 3,
-              child: Image.asset(
-                'images/targets.png',
-                cacheWidth: 720,
-                fit: BoxFit.fill,
-              ),
-            ),
-          ],
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              accent.withValues(alpha: .22),
+              panel,
+            ],
+          ),
+          border: Border.all(color: accent.withValues(alpha: .55), width: 1.5),
         ),
+        child: Icon(iconFor(item.id), color: accent, size: size * .52),
       ),
     );
   }
@@ -295,7 +362,7 @@ class Waiting extends StatelessWidget {
   const Waiting({super.key});
   @override
   Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
+      const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: gold));
 }
 
 class Problem extends StatelessWidget {
@@ -303,7 +370,7 @@ class Problem extends StatelessWidget {
     this.detail,
     this.retry, {
     super.key,
-    this.action = 'Réessayer',
+    this.action = 'Retry',
     this.icon = Icons.cloud_off_rounded,
   });
   final String detail, action;
@@ -316,7 +383,7 @@ class Problem extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: lilac, size: 46),
+          Icon(icon, color: gold, size: 46),
           const SizedBox(height: 18),
           Text(
             detail,
@@ -338,7 +405,7 @@ class EmptyView extends StatelessWidget {
   final VoidCallback? play;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 40),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 36),
     child: Column(
       children: [
         CircleAvatar(
@@ -347,7 +414,7 @@ class EmptyView extends StatelessWidget {
           child: Icon(icon, color: gold, size: 32),
         ),
         const SizedBox(height: 18),
-        Text(title, style: type(19, weight: 800), textAlign: TextAlign.center),
+        Text(title, style: type(19, weight: 800, serif: true), textAlign: TextAlign.center),
         const SizedBox(height: 8),
         Text(
           subtitle,
@@ -355,14 +422,14 @@ class EmptyView extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         if (play != null)
-          TextButton(onPressed: play, child: const Text('Choisir mes objets')),
+          TextButton(onPressed: play, child: const Text('Enter the Arena')),
       ],
     ),
   );
 }
 
 class Identity extends StatelessWidget {
-  const Identity(this.name, {super.key, this.size = 42, this.tint = lilac});
+  const Identity(this.name, {super.key, this.size = 42, this.tint = gold});
   final String name;
   final double size;
   final Color tint;

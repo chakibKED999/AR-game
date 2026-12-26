@@ -1,7 +1,7 @@
 name: luma
-description: "Luma, une chasse aux constellations par reconnaissance d’objets."
+description: "Elden Ring Mobile — AR Boss Hunt & AI Vision Co-op."
 publish_to: none
-version: 1.0.1+2
+version: 2.0.0+3
 environment:
   sdk: ^3.13.0
 dependencies:
@@ -21,6 +21,8 @@ dependencies:
   path_provider: ^2.1.6
   permission_handler: ^13.1.1
   shared_preferences: ^2.5.6
+  web_socket_channel: ^3.0.3
+  webview_flutter: ^4.14.1
 dev_dependencies:
   firebase_auth_platform_interface: ^9.2.0
   firebase_core_platform_interface: ^8.2.0
@@ -32,6 +34,9 @@ flutter:
   assets:
     - images/
     - sounds/
+    - assets/ar/
+    - assets/ar/models/
+    - assets/ar/vendor/
   fonts:
     - family: Manrope
       fonts:

@@ -25,13 +25,19 @@ class LumaApp extends StatefulWidget {
 class _LumaAppState extends State<LumaApp> {
   late Future<AuthService> init = AuthService.initialize();
 
+  void switchHost(String host) {
+    setState(() {
+      init = AuthService.initialize(hostOverride: host);
+    });
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Luma',
-    theme: lumaTheme(),
+    title: 'Elden Ring Mobile',
+    theme: erTheme(),
     debugShowCheckedModeBanner: false,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    supportedLocales: const [Locale('fr')],
+    supportedLocales: const [Locale('en'), Locale('fr')],
     home: FutureBuilder<AuthService>(
       future: init,
       builder: (context, snapshot) {
@@ -52,11 +58,14 @@ class _LumaAppState extends State<LumaApp> {
               return const Scaffold(body: Waiting());
             }
             final user = session.data;
-            if (user == null) return LoginPage(service);
+            if (user == null) {
+              return LoginPage(service, onHostChanged: switchHost);
+            }
             return ProfileGate(
-              key: ValueKey(user.uid),
+              key: ValueKey('${ServerConfig.host}_${user.uid}'),
               user: user,
               service: service,
+              onHostChanged: switchHost,
             );
           },
         );
@@ -65,11 +74,17 @@ class _LumaAppState extends State<LumaApp> {
   );
 }
 
-/// Si la connexion a été interrompue entre Auth et Firestore, le profil reste récupérable.
+/// Keeps profile recovery seamless if sign-up stopped between Auth and Firestore.
 class ProfileGate extends StatefulWidget {
-  const ProfileGate({super.key, required this.user, required this.service});
+  const ProfileGate({
+    super.key,
+    required this.user,
+    required this.service,
+    this.onHostChanged,
+  });
   final User user;
   final AuthService service;
+  final ValueChanged<String>? onHostChanged;
   @override
   State<ProfileGate> createState() => _ProfileGateState();
 }
@@ -85,7 +100,7 @@ class _ProfileGateState extends State<ProfileGate> {
           body: Problem(
             authMessage(snapshot.error!),
             widget.service.logout,
-            action: 'Retour à la connexion',
+            action: 'Back to Sign In',
           ),
         );
       }
@@ -95,7 +110,11 @@ class _ProfileGateState extends State<ProfileGate> {
       if (snapshot.data == null) {
         return SignupPage(widget.service, existing: widget.user);
       }
-      return HomePage(service: widget.service, player: snapshot.data!);
+      return HomePage(
+        service: widget.service,
+        player: snapshot.data!,
+        onHostChanged: widget.onHostChanged,
+      );
     },
   );
 }

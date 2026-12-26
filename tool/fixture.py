@@ -1,4 +1,4 @@
-"""Construit les exemples des tests Flutter depuis le modèle et les règles Python."""
+"""Generate test/fixture.json from backend AI model and Elden Ring Mobile rules."""
 
 from pathlib import Path
 import json

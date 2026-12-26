@@ -12,13 +12,13 @@ class EmailField extends StatelessWidget {
     textInputAction: TextInputAction.next,
     autocorrect: false,
     decoration: const InputDecoration(
-      labelText: 'Adresse e-mail',
+      labelText: 'Email Address',
       prefixIcon: Icon(Icons.alternate_email_rounded),
     ),
     validator: (s) =>
         RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(s?.trim() ?? '')
         ? null
-        : 'Saisis une adresse e-mail valide.',
+        : 'Enter a valid email address.',
   );
 }
 
@@ -49,20 +49,20 @@ class _PasswordFieldState extends State<PasswordField> {
       widget.newAccount ? AutofillHints.newPassword : AutofillHints.password,
     ],
     decoration: InputDecoration(
-      labelText: 'Mot de passe',
+      labelText: 'Password',
       prefixIcon: const Icon(Icons.lock_outline_rounded),
       suffixIcon: IconButton(
         onPressed: () => setState(() => hidden = !hidden),
-        tooltip: hidden ? 'Afficher' : 'Masquer',
+        tooltip: hidden ? 'Show' : 'Hide',
         icon: Icon(
           hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
         ),
       ),
     ),
     validator: (s) {
-      if (s == null || s.isEmpty) return 'Saisis ton mot de passe.';
+      if (s == null || s.isEmpty) return 'Enter your password.';
       return widget.newAccount && s.length < 6
-          ? 'Utilise au moins 6 caractères.'
+          ? 'Use at least 6 characters.'
           : null;
     },
   );
@@ -84,7 +84,7 @@ class NameField extends StatelessWidget {
       prefixIcon: const Icon(Icons.person_outline_rounded),
     ),
     validator: (s) =>
-        s == null || s.trim().isEmpty ? 'Champ obligatoire.' : null,
+        s == null || s.trim().isEmpty ? 'Required field.' : null,
   );
 }
 
@@ -98,9 +98,9 @@ class FormBody extends StatelessWidget {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       children: [
-        Text(title, style: type(29, weight: 800)),
+        Text(title, style: type(27, weight: 800, serif: true, color: brightGold)),
         const SizedBox(height: 10),
-        Text(subtitle, style: type(15, color: muted)),
+        Text(subtitle, style: type(14, color: muted)),
         const SizedBox(height: 28),
         ...fields,
       ],

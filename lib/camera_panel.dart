@@ -11,19 +11,23 @@ import 'package:permission_handler/permission_handler.dart';
 import 'ui.dart';
 
 class CameraPanel extends StatefulWidget {
-  const CameraPanel({super.key, required this.onPhoto});
+  const CameraPanel({
+    super.key,
+    required this.onPhoto,
+    this.arBackdrop = false,
+  });
   final ValueChanged<Uint8List> onPhoto;
+  final bool arBackdrop;
   @override
-  State<CameraPanel> createState() => _CameraPanelState();
+  State<CameraPanel> createState() => CameraPanelState();
 }
 
-class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
+class CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
   CameraController? controller;
   String? problem;
   bool blocked = false, taking = false;
   bool wasPaused = false;
   int generation = 0;
-  // Séquence les ouvertures pour éviter deux CameraController à la reprise.
   Future<void> queue = Future.value();
 
   @override
@@ -55,12 +59,12 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
           setState(() {
             blocked = permission.isPermanentlyDenied;
             problem =
-                'La caméra est nécessaire pour photographier tes objets. Autorise son accès pour jouer.';
+                'Camera permission is required to scan your room and project AR monsters.';
           });
           return;
         }
         final cameras = await availableCameras();
-        if (cameras.isEmpty) throw CameraException('empty', 'Pas de caméra');
+        if (cameras.isEmpty) throw CameraException('empty', 'No camera');
         final back = cameras.firstWhere(
           (c) => c.lensDirection == CameraLensDirection.back,
           orElse: () => cameras.first,
@@ -78,7 +82,7 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
         if (mounted && version == generation) {
           setState(
             () => problem =
-                'Caméra indisponible. Ferme les autres applications qui l’utilisent, puis réessaie.',
+                'Camera unavailable. Close other camera apps or retry.',
           );
         }
       } finally {
@@ -116,30 +120,34 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<void> capture() async {
+  Future<bool> capture() async {
     final cam = controller;
-    if (taking || cam == null || !cam.value.isInitialized) return;
+    if (taking || cam == null || !cam.value.isInitialized) return false;
     setState(() => taking = true);
     try {
       final image = await cam.takePicture();
       try {
         final bytes = await image.readAsBytes();
-        if (mounted && cam == controller) widget.onPhoto(bytes);
+        if (mounted && cam == controller) {
+          widget.onPhoto(bytes);
+          return true;
+        }
+        return false;
       } finally {
-        // La photo de CameraX se trouve dans le cache privé de l’application.
         try {
           final cache = await getTemporaryDirectory();
           if (path.isWithin(cache.path, image.path)) {
             await File(image.path).delete();
           }
         } on FileSystemException {
-          debugPrint('Cache photo inaccessible.');
+          debugPrint('Photo cache cleanup skipped.');
         }
       }
     } catch (_) {
       if (mounted) {
-        message(context, 'Capture impossible. Réessaie dans un instant.');
+        message(context, 'Capture failed. Try again in a moment.');
       }
+      return false;
     } finally {
       if (mounted) setState(() => taking = false);
     }
@@ -149,23 +157,51 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final cam = controller;
     if (problem != null) {
+      if (widget.arBackdrop) {
+        return ColoredBox(
+          color: obsidian,
+          child: Center(
+            child: Problem(
+              problem!,
+              blocked ? openAppSettings : reopen,
+              action: blocked ? 'Android Settings' : 'Retry',
+              icon: Icons.no_photography_outlined,
+            ),
+          ),
+        );
+      }
       return Problem(
         problem!,
-        blocked
-            ? () {
-                openAppSettings();
-              }
-            : reopen,
-        action: blocked ? 'Paramètres Android' : 'Réessayer',
+        blocked ? openAppSettings : reopen,
+        action: blocked ? 'Android Settings' : 'Retry',
         icon: Icons.no_photography_outlined,
       );
     }
-    if (cam == null || !cam.value.isInitialized) return const Waiting();
+    if (cam == null || !cam.value.isInitialized) {
+      return widget.arBackdrop
+          ? const ColoredBox(color: obsidian, child: Waiting())
+          : const Waiting();
+    }
+    if (widget.arBackdrop) {
+      return ColoredBox(
+        color: Colors.black,
+        child: SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: cam.value.previewSize?.height ?? 720,
+              height: cam.value.previewSize?.width ?? 1280,
+              child: CameraPreview(cam),
+            ),
+          ),
+        ),
+      );
+    }
     return Column(
       children: [
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(22),
             child: ColoredBox(
               color: Colors.black,
               child: Stack(
@@ -181,24 +217,24 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         Semantics(
           button: true,
-          label: 'Prendre une photo',
+          label: 'Capture Room Scan',
           child: GestureDetector(
             onTap: capture,
             child: Container(
-              width: 76,
-              height: 76,
+              width: 74,
+              height: 74,
               padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: gold, width: 2.5),
+                border: Border.all(color: brightGold, width: 2.5),
               ),
               child: CircleAvatar(
                 backgroundColor: gold,
                 child: taking
-                    ? const CircularProgressIndicator(color: sky)
+                    ? const CircularProgressIndicator(color: obsidian)
                     : const Icon(
                         Icons.camera_alt_rounded,
-                        color: sky,
+                        color: obsidian,
                         size: 28,
                       ),
               ),
@@ -216,7 +252,7 @@ class _Corners extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final brush = Paint()
-      ..color = Colors.white.withValues(alpha: .83)
+      ..color = gold.withValues(alpha: .85)
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
